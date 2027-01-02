@@ -33,10 +33,14 @@
 
 $sucharu_is_dark_variant: @sucharu_dark_variant@;
 $jet: #181818;
-$sucharu_bg_color: if($sucharu_is_dark_variant, #FAFAFA, lighten($jet, 8%));
-$sucharu_accent_bg_color: get_accent_color('@sucharu_accent_color@', $sucharu_is_dark_variant);
+$sucharu_dark_bg: lighten($jet, 8%);
+$sucharu_light_bg: #FAFAFA;
 
-$contrast_target: if($sucharu_is_dark_variant, 4.5, 4.8);
+$sucharu_bg_color: if($sucharu_is_dark_variant, $sucharu_dark_bg, $sucharu_light_bg);
+$sucharu_accent_bg_color: get_accent_color('@sucharu_accent_color@', $sucharu_is_dark_variant);
+$sucharu_accent_color_base: $sucharu_accent_bg_color;
+
+$contrast_target: if($sucharu_is_dark_variant, 4.8, 4.51);
 $sucharu_accent_color: optimize-contrast($sucharu_bg_color,
     $sucharu_accent_bg_color, $target: $contrast_target);
 
@@ -49,5 +53,16 @@ $accent_color: $sucharu_accent_color;
 
 $sucharu_accent_bg_color: optimize-contrast($accent_fg_color,
     $sucharu_accent_bg_color, $target: $contrast_target);
+$accent_bg_color: $sucharu_accent_bg_color;
+
+$accent-color-light-bg: if($sucharu_is_dark_variant, optimize-contrast(
+    $sucharu_light_bg, $sucharu_accent_color_base, $target: $contrast_target),
+    $accent_color);
+$accent-color-dark-bg: if($sucharu_is_dark_variant, $accent_color,
+    optimize-contrast($sucharu_dark_bg, $sucharu_accent_color_base,
+        $target: $contrast_target));
+
+$sucharu_accent_color_on_accent_color: optimize-contrast($accent_color,
+    $accent_color, $target: 3.5);
 
 @import '@sucharu_theme_entry_point@'

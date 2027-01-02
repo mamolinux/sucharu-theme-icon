@@ -42,3 +42,11 @@ There's a few provided templates that make creating a new icon simple (as an alt
  - a completely blank template file for the fullcolor Sucharu icons (every icon follows this template)
 
 All templates have a "Baseplate" layer which contain the necessary metadata for rendering an icon: the icon's **context** (such as "apps" or "status", etc.) and **icon-name** (the asset filename). This layer must also be hidden or it will appear in your render.
+
+### Accent colors to build accented icons
+
+Color name | Actual Color | Replacement Color
+accent-bg-color | #12a327 | #00ff01
+accent-active-color | #208a2f | #00ff02
+accent-focused-color | #28bd3d | #0101ff
+accent-border-color | #6ae67c | #ff0001

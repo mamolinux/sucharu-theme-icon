@@ -1,8 +1,9 @@
 project('Sucharu',
-        version: '0.1.5',
-        meson_version: '>= 1.3.0',
-        license : ['GPL3', 'CC BY-SA 4.0'],
-        default_options: ['prefix=/usr'])
+  version: '0.1.6',
+  meson_version: '>= 1.4.0',
+  license: ['GPL3', 'CC BY-SA 4.0'],
+  default_options: ['prefix=/usr']
+)
 
 fs = import('fs')
 gnome = import('gnome')
@@ -10,6 +11,7 @@ gnome = import('gnome')
 python = find_program('python3')
 sassc = find_program('sassc')
 
+enabled_accent_colors = get_option('accent-colors')
 subdir('common')
 
 components = [
@@ -17,8 +19,6 @@ components = [
   'icons',
   # 'cursors'
 ]
-
-enabled_accent_colors = get_option('accent-colors')
 
 foreach component: components
   if not get_option(component)

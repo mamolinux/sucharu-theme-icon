@@ -8,6 +8,12 @@ $hc_contrast_target: 5.5;
 
 $sucharu_colors: (
     bg-color: $bg_color,
+    accent-color-base: $sucharu_accent_color_base,
+    accent-color-dark-bg: $accent-color-dark-bg,
+    accent-color-light-bg: $accent-color-light-bg,
+    accent-color-on-accent-color: $sucharu_accent_color_on_accent_color,
+    light-bg-color: $sucharu_light_bg,
+    dark-bg-color: $sucharu_dark_bg,
     accent-color: $sucharu_accent_color,
     accent-bg-color: $sucharu_accent_bg_color,
     accent-active-color: if($variant == 'dark', lighten($accent_bg_color, 10%), darken($accent_bg_color, 10%)),
@@ -34,12 +40,6 @@ $sucharu_colors: map-merge($sucharu_colors, (
 }
 
 * {
-    // Full-color artwork uses the original accent before GTK contrast adjustment.
-    -sucharu-icon-accent: #{$accent_bg_color};
-    -sucharu-icon-selection: #{mix($accent_bg_color, black, 83%)};
-    -sucharu-icon-shade: #{mix($accent_bg_color, black, 72%)};
-    -sucharu-icon-outline: #{mix($accent_bg_color, black, 45%)};
-
 @each $name, $color in $sucharu_colors {
     -sucharu-#{$name}: #{$color};
 
@@ -48,7 +48,7 @@ $sucharu_colors: map-merge($sucharu_colors, (
         -sucharu-#{$name}-opaque: $opaque;
     }
 
-    @if $name != "bg-color" and not map-has-key($sucharu_colors, $name + "-hc") and
+    @if not index((bg-color, light-bg-color, dark-bg-color), $name) and not map-has-key($sucharu_colors, $name + "-hc") and
         not str-ends-with($name, "-hc") {
         -sucharu-#{$name}-hc: optimize-contrast($bg_color,
             $color, $target: $hc_contrast_target);
