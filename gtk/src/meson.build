@@ -3,10 +3,10 @@ gtk_versions = [
 ]
 
 gtk_sucharu_colors_defs = {}
-sass_global_paths = ['-I', meson.project_source_root() / 'common']
-message('All flavours: @0@\n'.format(flavours))
+sass_global_paths = sucharu_sass_global_paths
+message('All flavours: @0@\n'.format(sucharu_flavours))
 
-foreach flavour: flavours
+foreach flavour: sucharu_flavours
   suffix = flavour == 'default' ? '' : '-@0@'.format(flavour)
   theme_full_name = meson.project_name() + suffix
   is_dark = flavour == 'dark' or flavour.endswith('-dark')
@@ -40,7 +40,7 @@ foreach flavour: flavours
 
     accent_color_code = run_command(sassc,
       sass_global_paths,
-      accent_info_css, check: true).stderr().split(' Accent color is ')[1].strip()
+      accent_info_css, check: true).stderr().split(' Accent color is ')[1].split('\n')[0].strip()
     assert(accent_color_code.startswith('#'), 'No accent color code found')
   # endif
 
@@ -139,6 +139,7 @@ foreach flavour: flavours
       depend_files: [
         sucharu_colors_defs_scss,
         gtk_scss_dependencies,
+        sass_utils_scss,
       ]
     )
     # endif
@@ -149,7 +150,7 @@ foreach flavour: flavours
     generated_css += custom_target(target_name,
       input: gtk_scss_path,
       output: '@0@-generated.css'.format(target_name),
-      depend_files: files(gtk_scss_dependencies),
+      depend_files: files(gtk_scss_dependencies) + sass_utils_scss,
       command: [
         sassc, '-a',
         scss_paths,

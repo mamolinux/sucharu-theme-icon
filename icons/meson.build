@@ -14,10 +14,12 @@ foreach accent: enabled_accent_colors
 endforeach
 
 fullcolor_path = 'src' / 'fullcolor'
+scalable_path = 'src' / 'scalable'
 xvfb_run = find_program('xvfb-run', required: false)
 dbus_run_session = find_program('dbus-run-session', required: false)
 inkscape = find_program('inkscape', required: false)
 render_bitmaps = find_program(fullcolor_path / 'render-bitmaps.py', required: true)
+render_scalable = find_program(scalable_path / 'render-symbolic-icons.sh', required: false)
 generate_symlinks = find_program('src' / 'symlinks' / 'generate-symlinks.sh', required: true)
 generate_index_theme = find_program('src' / 'generate-index-theme.py', required: true)
 accent_color_gtk_version_reference = '3.0'
@@ -43,7 +45,7 @@ endif
 render_wrappers = xvfb_run.found() ? [xvfb_run, '-a', '--'] : []
 render_wrappers += dbus_run_session.found() ? [dbus_run_session, '--'] : []
 
-message('All flavours: @0@\n'.format(flavours))
+message('All flavours: @0@\n'.format(sucharu_flavours))
 foreach flavour: icon_flavors
   message('Working on: ' + flavour)
   
@@ -308,12 +310,20 @@ foreach flavour: icon_flavors
       excluded_files += symlinks
     endif
 
-    install_subdir(icon_dir,
-      install_dir: theme_install_dir,
-      strip_directory: true,
-      exclude_files: excluded_files,
-      exclude_directories: excluded_folders,
-    )
+    has_icon_entries = fs.is_dir(icon_dir) and run_command(
+      'find', icon_dir, '-mindepth', '1', '-maxdepth', '1', '-printf', '1', '-quit',
+      check: true,
+    ).stdout() == '1'
+    if has_icon_entries
+      install_subdir(icon_dir,
+        install_dir: theme_install_dir,
+        strip_directory: true,
+        exclude_files: excluded_files,
+        exclude_directories: excluded_folders,
+      )
+    else
+      install_emptydir(theme_install_dir)
+    endif
 
     foreach i: range(symlinks.length())
       link_path = fs.parent(symlinks[i])
@@ -405,7 +415,7 @@ foreach flavour: icon_flavors
 
     if is_flavour
       if is_dark_flavour
-        if not fs.is_dir(theme_dir)
+        if not fs.is_dir(icon_dir)
           foreach c: uses_panel_icons ? [] : PANEL_ONLY_ICONS_CATEGORIES
             generate_index_theme_args += ['--exclude-context', c]
           endforeach
@@ -471,11 +481,15 @@ foreach flavour: icon_flavors
   message(flavour + ' completed.\n')
 endforeach
 
-alias_target('render-icons', render_targets)
-alias_target('render+symlink-icons', render_and_symlink_targets)
-alias_target('symlink-icons', symlink_targets)
-alias_target('cleanup-symlink-icons', cleanup_symlinks_targets)
-alias_target('cleanup-rendered-icons', cleanup_rendered_icons_targets)
+if render_targets.length() > 0
+  alias_target('render-icons', render_targets)
+endif
+if symlink_targets.length() > 0
+  alias_target('render+symlink-icons', render_and_symlink_targets)
+  alias_target('symlink-icons', symlink_targets)
+  alias_target('cleanup-symlink-icons', cleanup_symlinks_targets)
+  alias_target('cleanup-rendered-icons', cleanup_rendered_icons_targets)
+endif
 
 if render_accented_targets.length() > 0
   alias_target('render-accented-icons', render_and_symlink_accented_targets)

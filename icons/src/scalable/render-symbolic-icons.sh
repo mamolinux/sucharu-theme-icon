@@ -3,6 +3,8 @@
 ## Optimize SVG icons with [scour](https://github.com/scour-project/scour)
 ## usage:
 ##
+## Batch rendering uses all available CPU cores.
+##
 ## options:
 ##     -a, --all                Optimize ALL the icons in icons/src/<variant> [default:0]
 ##     -v, --variant <name>     Optimize the icons in icons/src/<variant> [default:default]
@@ -76,8 +78,7 @@ if [[ ! ${CWD} =~ "icons/src/scalable" ]]; then
 fi
 info "working directory OK."
 
-command -v scour 1>&2>/dev/null
-if [[ $? == 1 ]]; then
+if ! command -v scour >/dev/null; then
   fatal "missing dependency: scour."
 fi
 info "dependencies OK."
@@ -102,7 +103,7 @@ optimize() {
   OUTDIR=../../Sucharu${SUFFIX}/scalable/${GROUP}/
   OUTPUT=../../Sucharu${SUFFIX}/scalable/${GROUP}/${NAME}
   if [[ ! -d ${OUTDIR} ]]; then
-    mkdir -p ${OUTDIR}
+    mkdir -p -- "$OUTDIR"
   fi
   # [[ ! -d ${OUTDIR} ]] && fatal "could not find output directory: ${OUTDIR}"
 
@@ -126,38 +127,36 @@ optimize() {
 if [[ ! -z ${_file} ]]; then
   [[ -z ${_context} ]] && fatal "No icon context found! Please provide the icon context with --context."
   info "rendering ${_variant}/${_context}/${_file}"
-  optimize $_variant $_context $_file
+  optimize "$_variant" "$_context" "$_file"
   exit 0
 fi
 
-# render single context
-if [[ ! -z ${_context} ]]; then
-  count=$(ls ${_variant}/${_context} | wc -l)
-  let i=1
-  for file in $(ls ${_variant}/${_context}); do
-    echo "[$i/$count] rendering ${_variant}/${_context}/${file}"
-    optimize $_variant $_context $file
-    let i++
-  done
-  exit 0
+# Queue individual files so workers can share the load across contexts.
+if [[ -n ${_context} ]]; then
+  contexts=("$_context")
+elif [[ $_all != 1 ]]; then
+  fatal "no command given!"
 fi
 
-# render all
-if [[ ! -z ${_all} ]]; then
+queue_icons() {
+  local context input
+  shopt -s nullglob
   for context in "${contexts[@]}"; do
-    # If the variant is not the default one, check if context exist
-    if [[ ${VARIANT} == "default" || (${VARIANT} != "default" && -d "${_variant}/${context}") ]]; then
-      info "rendering context ${context} of ${_variant} variant"
-      count=$(ls ${_variant}/${context} | wc -l)
-      let i=1
-      for file in $(ls ${_variant}/${context}); do
-        info "[$i/$count] rendering ${_variant}/${context}/${file}"
-        optimize $_variant $context $file
-        let i++
-      done
+    if [[ ! -d ${_variant}/${context} ]]; then
+      [[ -z ${_context} ]] && continue
+      fatal "could not find context: ${_variant}/${context}" >&2
     fi
+    for input in "${_variant}/${context}/"*; do
+      [[ -f $input ]] || continue
+      printf '%s\0' "$context" "${input##*/}"
+    done
   done
-  exit 0
-fi
+}
 
-fatal "no command given!"
+workers=$(nproc) || fatal "could not determine available CPU count"
+export -f optimize fatal
+set -o pipefail
+queue_icons | xargs -0 -r -n 2 -P "$workers" bash -c '
+  printf "[+] rendering %s/%s/%s\n" "$1" "$2" "$3"
+  optimize "$1" "$2" "$3"
+' render-icon "$_variant"
